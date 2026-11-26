@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaGes — Inventario</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="demo.js"></script>
+<script src="components.js"></script>
+<style>
+.panel-tabs {
+  display: flex;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tab {
+  flex: 1;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.panel-tab:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.panel-tab.active {
+  color: var(--glow);
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.panel-tab-content {
+  display: none;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.panel-tab-content.active {
+  display: flex;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.input-prefix {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-prefix span {
+  position: absolute;
+  left: 12px;
+  color: var(--text-light);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.input-prefix .form-input {
+  padding-left: 25px !important; 
+  width: 100%;
+}
+
+.mov-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.mov-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.mov-dot.entrada { background: var(--success); box-shadow: 0 0 8px var(--success); }
+.mov-dot.baja     { background: var(--danger); }
+.mov-dot.ajuste   { background: var(--warning); }
+
+.icon-btn {
+  width: 26px !important;
+  height: 26px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.icon-btn i {
+  width: 13px !important;
+  height: 13px !important;
+}
+
+.icon-btn.edit:hover { color: var(--glow); border-color: var(--glow); background: rgba(96,165,250,0.1); }
+.icon-btn.stock:hover { color: var(--success); border-color: var(--success); background: rgba(34,197,94,0.1); }
+.icon-btn.delete:hover { color: var(--danger); border-color: var(--danger); background: rgba(239,68,68,0.1); }
+
+/* ── SISTEMA DE BADGES ── */
+.badge-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.badge {
+  text-transform: lowercase;
+  font-weight: 500;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.badge.optimo   { background: rgba(34, 197, 94, 0.1); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.2); }
+.badge.sobre    { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); } /* Sobrestock Teal */
+.badge.bajo     { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+.badge.agotado  { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+.badge.vencido  { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; font-weight: 700; }
+.badge.proximo  { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+.btn-success {
+  background: var(--success);
+  color: white;
+}
+.btn-success:hover {
+  background: #16a34a;
+  box-shadow: 0 8px 25px rgba(34, 197, 94, 0.3);
+}
+
+#filterBar {
+  display: none;
+
+}
+
+#filterBar.active {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body class="inventario" data-title="Inventario" data-subtitle="Gestiona tus medicamentos y existencias">
+
+<main class="main" id="main">
+  <div class="toolbar">
+    <div class="search-input">
+      <i data-lucide="search" style="width:15px;height:15px;color:var(--text-light)"></i>
+      <input type="text" id="searchInput" placeholder="Buscar por nombre o código..." oninput="filtrarLocal()">
+    </div>
+    <button class="btn btn-outline" onclick="toggleFiltros()">
+      <i data-lucide="sliders-horizontal" style="width:15px;height:15px"></i> Filtros
+    </button>
+    <button id="btnAgregar" class="btn btn-primary" onclick="abrirPanel(null)">
+      <i data-lucide="plus" style="width:15px;height:15px"></i> Agregar medicamento
+    </button>
+  </div>
+  <div class="filter-bar" id="filterBar">
+    <button class="filter-chip active" onclick="setFiltro(this,'todos')">
+      <i data-lucide="layers"></i> todos
+    </button>
+    <button class="filter-chip" onclick="setFiltro(this,'bajo')">
+      <i data-lucide="alert-triangle"></i> stock bajo
+    </button>
+    <button class="filter-chip" onclick="setFiltro(this,'agotado')">
+      <i data-lucide="x-circle"></i> agotados
+    </button>
+    <button class="filter-chip" onclick="setFiltro(this,'vencer')">
+      <i data-lucide="calendar-clock"></i> próximos a vencer
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-header">
+      <div>MEDICAMENTO</div><div>CÓDIGO</div><div>STOCK</div>
+      <div>VENCIMIENTO</div><div>PRECIO VENTA</div><div>ESTADO</div><div>ACCIONES</div>
+    </div>
+    <div id="tableBody"><div class="empty-state">Cargando inventario...</div></div>
+    <div class="table-footer" id="tableFooter">
+      <span id="footerText"></span>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+</main>
+
+<div class="side-panel" id="sidePanel">
+  <div class="panel-header">
+    <div>
+      <div class="panel-title" id="panelTitle">Nuevo medicamento</div>
+      <div class="panel-sub" id="panelSub">Completa la información</div>
+    </div>
+    <button class="panel-close" onclick="cerrarPanel()">✕</button>
+  </div>
+  <div class="panel-tabs" id="panelTabs" style="display:none">
+    <div class="panel-tab active" id="tab-info" onclick="switchTab('info')"><i data-lucide="clipboard-list" style="width:14px"></i> Info</div>
+    <div class="panel-tab" id="tab-stock" onclick="switchTab('stock')"><i data-lucide="box" style="width:14px;color:var(--success)"></i> Stock</div>
+    <div class="panel-tab" id="tab-historial" onclick="switchTab('historial')"><i data-lucide="history" style="width:14px"></i> Historial</div>
+  </div>
+
+  <div class="panel-body panel-tab-content active" id="tabInfo">
+    <div>
+      <div class="form-section-title">INFORMACIÓN BÁSICA</div>
+      <div class="form-row" style="margin-bottom:0.75rem">
+        <div class="form-group">
+          <label class="form-label">NOMBRE</label>
+          <input class="form-input" id="fNombre" placeholder="Paracetamol 500mg">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CÓDIGO</label>
+          <input class="form-input" id="fCodigo" placeholder="PAR-500">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">DESCRIPCIÓN</label>
+        <input class="form-input" id="fDescripcion" placeholder="Analgésico y antipirético">
+      </div>
+    </div>
+    <div>
+      <div class="form-section-title">INVENTARIO</div>
+      <div class="form-row triple">
+        <div class="form-group">
+          <label class="form-label" id="labelStock">STOCK INICIAL</label>
+          <input class="form-input" id="fStock" type="number" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">STOCK MÍNIMO</label>
+          <input class="form-input" id="fStockMin" type="number" min="0" placeholder="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">STOCK MÁXIMO</label>
+          <input class="form-input" id="fStockMax" type="number" min="0" placeholder="100">
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="form-section-title">FECHAS Y ALERTAS</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">FECHA DE VENCIMIENTO</label>
+          <input class="form-input" id="fFecha" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ALERTA VENCIMIENTO (DÍAS)</label>
+          <input class="form-input" id="fAlerta" type="number" min="1" placeholder="30">
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="form-section-title">PRECIOS</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">PRECIO COMPRA</label>
+          <div class="input-prefix">
+            <span>$</span>
+            <input class="form-input" id="fPrecioCompra" type="number" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">PRECIO VENTA</label>
+          <div class="input-prefix">
+            <span>$</span>
+            <input class="form-input" id="fPrecioVenta" type="number" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-body panel-tab-content" id="tabStock">
+    <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:1rem">
+      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.25rem">Stock actual</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:1.4rem;color:var(--glow)" id="stockActualDisplay">—</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">TIPO DE MOVIMIENTO</label>
+      <select class="form-input" id="sTipo" onchange="actualizarLabelStock()">
+        <option value="entrada">Entrada — sumar al stock</option>
+        <option value="baja">Baja — restar del stock</option>
+        <option value="ajuste">Ajuste — fijar nuevo total</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" id="sCantidadLabel">CANTIDAD A AGREGAR</label>
+      <input class="form-input" id="sCantidad" type="number" min="1" placeholder="0" oninput="calcularPreview()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">MOTIVO (opcional)</label>
+      <input class="form-input" id="sMotivo" placeholder="Ej: Compra a proveedor X">
+    </div>
+    <div id="stockPreview" style="display:none;padding:0.75rem;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2);border-radius:8px;font-size:0.82rem;color:var(--muted)">
+      Nuevo stock estimado: <strong id="stockPreviewVal" style="color:var(--glow)">—</strong>
+    </div>
+  </div>
+
+  <div class="panel-body panel-tab-content" id="tabHistorial">
+    <div id="movimientosList"><div class="empty-state">Cargando historial...</div></div>
+  </div>
+
+  <div class="panel-footer" id="panelFooter">
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal">
+    <div class="modal-icon"><i data-lucide="trash-2" style="color:var(--danger)"></i></div>
+    <div class="modal-title">Confirmar eliminación</div>
+    <div class="modal-desc" id="modalDesc">¿Estás seguro?</div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="document.getElementById('modalEliminar').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmarEliminar()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API     = 'https://localhost:7092/api';
+const token   = localStorage.getItem('token');
+const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+if (!token) window.location.href = 'login.html';
+
+const puedeEditar = ['Administrador','Gerente'].includes(usuario.rol);
+
+let medicamentos = [], filtroActual = 'todos', editandoId = null, eliminandoId = null;
+let paginaActual = 1;
+const POR_PAGINA = 10;
+let tabActual = 'info';
+
+function apiFetch(url, opts = {}) {
+  return fetch(API + url, { 
+    ...opts, 
+    headers: { 
+      'Authorization': 'Bearer ' + token, 
+      'Content-Type': 'application/json', 
+      ...(opts.headers||{}) 
+    } 
+  });
+}
+
+function fmt(n) {
+  return '$' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+
+function toggleNotif() { document.getElementById('notifPanel').classList.toggle('open'); }
+
+function renderNotifs(alertasStock, alertasVenc) {
+  const total = alertasStock.length + alertasVenc.length;
+  document.getElementById('notifBadge').textContent = total > 9 ? '9+' : total;
+  document.getElementById('notifCount').textContent = `${total} alerta${total !== 1 ? 's' : ''}`;
+  
+  if (!total) { 
+    document.getElementById('notifList').innerHTML = '<div class="notif-empty">Sin notificaciones nuevas ✓</div>'; 
+    return; 
+  }
+
+  let html = '';
+
+  alertasStock.forEach(a => {
+    const stockColor = a.stock === 0 ? 'var(--danger)' : 'var(--warning)';
+    const stockText  = a.stock === 0 ? 'SIN STOCK' : `Stock bajo (${a.stock} und.)`;
+
+    html += `
+      <div class="notif-item">
+        <div class="notif-dot warning"><i data-lucide="alert-triangle" style="width:14px;height:14px;color:${stockColor}"></i></div>
+        <div>
+          <div class="notif-text"><strong>${a.nombre}</strong> — <span style="color:${stockColor}; font-weight:bold;">${stockText}</span></div>
+          <div class="notif-time">Mínimo: ${a.stockMinimo} und.</div>
+        </div>
+      </div>`;
+  });
+
+  alertasVenc.forEach(a => {
+    let vencimientoTexto = '';
+    const dias = a.diasParaVencer;
+
+    if (dias < 0) {
+      vencimientoTexto = `<span style="color:var(--danger); font-weight:bold;">Venció hace ${Math.abs(dias)} día(s)</span>`;
+    } else if (dias === 0) {
+      vencimientoTexto = `<span style="color:var(--danger); font-weight:bold;">Vence HOY</span>`;
+    } else {
+      vencimientoTexto = `Vence en ${dias} día(s)`;
+    }
+
+    html += `
+      <div class="notif-item">
+        <div class="notif-dot danger"><i data-lucide="clock" style="width:14px;height:14px;color:var(--danger)"></i></div>
+        <div>
+          <div class="notif-text"><strong>${a.nombre}</strong> — ${vencimientoTexto}</div>
+          <div class="notif-time">Fecha: ${a.fechaCaducidad}</div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('notifList').innerHTML = html;
+  lucide.createIcons();
+}
+
+async function cargarNotifs() {
+  try {
+    const r = await apiFetch('/Dashboard');
+    const data = await r.json();
+    renderNotifs(data.alertasStock || [], data.alertasVencimiento || []);
+  } catch (err) {
+    console.error('Error al cargar notificaciones:', err);
+  }
+}
+
+function aplicarPermisosInterfaz() {
+  const btnAgregar = document.getElementById('btnAgregar');
+  if (btnAgregar && !puedeEditar) {
+    btnAgregar.style.display = 'none';
+  }
+}
+
+function medIconColor(nombre) {
+  const n = nombre.toLowerCase();
+  if (n.includes('inhalador')) return { bg: '#EDE9FE', color: '#7C3AED' };
+  if (n.includes('inyect') || n.includes('ampolla')) return { bg: '#FCE7F3', color: '#DB2777' };
+  if (n.includes('jarabe') || n.includes('suspensión')) return { bg: '#D1FAE5', color: '#059669' };
+  if (n.includes('crema') || n.includes('ungüento')) return { bg: '#FEF3C7', color: '#D97706' };
+  return { bg: '#E0F2FE', color: '#0284C7' };
+}
+
+function diasHasta(fecha) { 
+  if(!fecha) return 999;
+  return Math.ceil((new Date(fecha) - new Date()) / 86400000); 
+}
+
+async function cargarInventario() {
+  try {
+    const r = await apiFetch('/Medicamentos');
+    medicamentos = await r.json();
+    paginaActual = 1;
+    renderTabla(listaFiltrada());
+  } catch { showToast('Error cargando inventario', 'error'); }
+}
+
+function listaFiltrada() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let lista = medicamentos;
+  
+  if (filtroActual === 'bajo')    lista = lista.filter(m => m.estadoStock === 'bajo');
+  if (filtroActual === 'agotado') lista = lista.filter(m => m.estadoStock === 'agotado');
+  if (filtroActual === 'vencer')  lista = lista.filter(m => m.fechaCaducidad && diasHasta(m.fechaCaducidad) <= m.alertaVencimientoDias);
+  
+  if (q) lista = lista.filter(m => m.nombre.toLowerCase().includes(q) || m.codigo.toLowerCase().includes(q));
+  return lista;
+}
+
+function filtrarLocal() { paginaActual = 1; renderTabla(listaFiltrada()); }
+
+function setFiltro(el, filtro) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); 
+  filtroActual = filtro; 
+  filtrarLocal();
+}
+
+function renderTabla(lista) {
+  const total = lista.length;
+  const totalPags = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const slice = lista.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  document.getElementById('footerText').textContent = `Mostrando ${(paginaActual - 1) * POR_PAGINA + 1} a ${Math.min(paginaActual * POR_PAGINA, total)} de ${total} resultados`;
+
+  const body = document.getElementById('tableBody');
+  if (!slice.length) {
+    body.innerHTML = '<div class="empty-state">No se encontraron medicamentos</div>';
+    renderPaginacion(0, 1);
+    return;
+  }
+
+  body.innerHTML = slice.map(m => {
+    const pct = Math.min(100, Math.round(m.stock / (m.stockMaximo || 1) * 100));
+    const ic = medIconColor(m.nombre);
+    const dias = diasHasta(m.fechaCaducidad);
+    const clickFila = puedeEditar ? `onclick="abrirPanel(${m.id})"` : '';
+    const cursorFila = puedeEditar ? '' : 'style="cursor: default;"';
+
+    let badges = [];
+
+    if (dias <= 0) {
+      badges.push('<span class="badge vencido">vencido</span>');
+    } else {
+      if (m.estadoStock === 'agotado') {
+        badges.push('<span class="badge agotado">agotado</span>');
+      } else if (m.estadoStock === 'bajo') {
+        badges.push('<span class="badge bajo">bajo stock</span>');
+      } else if (m.stock > m.stockMaximo) {
+        badges.push('<span class="badge sobre">sobrestock</span>');
+      }
+
+      if (dias <= m.alertaVencimientoDias) {
+        badges.push('<span class="badge proximo">pronto a vencer</span>');
+      }
+    }
+
+    if (badges.length === 0) badges.push('<span class="badge optimo">óptimo</span>');
+
+    const colorBarra = (dias <= 0 || m.estadoStock === 'agotado') ? 'var(--danger)' :
+                       (dias <= m.alertaVencimientoDias || m.estadoStock === 'bajo') ? 'var(--warning)' :
+                       (m.stock >= m.stockMaximo) ? '#2dd4bf' : 'var(--success)';
+
+    const acciones = puedeEditar
+      ? `<button class="icon-btn edit" onclick="event.stopPropagation();abrirPanel(${m.id})" title="Editar"><i data-lucide="pencil"></i></button>
+         <button class="icon-btn stock" onclick="event.stopPropagation();abrirStock(${m.id})" title="Stock"><i data-lucide="box"></i></button>
+         <button class="icon-btn delete" onclick="event.stopPropagation();pedirEliminar(${m.id},'${m.nombre}')" title="Eliminar"><i data-lucide="trash-2"></i></button>`
+      : '';
+
+    return `
+    <div class="table-row" ${clickFila} ${cursorFila}>
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <div class="med-icon" style="background:${ic.bg}"><i data-lucide="pill" style="color:${ic.color}"></i></div>
+        <div>
+          <div style="font-size:0.875rem;font-weight:500">${m.nombre}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">${m.descripcion || '—'}</div>
+        </div>
+      </div>
+      <div style="font-family:monospace;font-size:0.8rem">${m.codigo}</div>
+      <div class="stock-bar-wrap">
+        <div style="font-size:0.85rem;font-weight:500;color:${colorBarra}">${m.stock} und.</div>
+        <div class="stock-bar"><div class="stock-bar-fill" style="width:${pct}%;background:${colorBarra}"></div></div>
+      </div>
+      <div style="font-size: 0.85rem; color: ${dias <= 0 ? 'var(--danger)' : 'inherit'}">${m.fechaCaducidad || '—'}</div>
+      <div style="font-weight:500">${fmt(m.precioVenta)}</div>
+      <div><div class="badge-container">${badges.join('')}</div></div>
+      <div style="display:flex;gap:0.4rem">${acciones}</div>
+    </div>`;
+  }).join('');
+
+  renderPaginacion(total, totalPags);
+  lucide.createIcons();
+}
+
+function renderPaginacion(total, totalPags) {
+  const pag = document.getElementById('pagination');
+  if (totalPags <= 1) { pag.innerHTML = ''; return; }
+  let html = `<button class="page-btn" onclick="irPagina(${paginaActual-1})" ${paginaActual===1?'disabled':''}>‹</button>`;
+  for (let i = 1; i <= totalPags; i++) {
+    if (i === 1 || i === totalPags || Math.abs(i - paginaActual) <= 1)
+      html += `<button class="page-btn ${i===paginaActual?'active':''}" onclick="irPagina(${i})">${i}</button>`;
+  }
+  html += `<button class="page-btn" onclick="irPagina(${paginaActual+1})" ${paginaActual===totalPags?'disabled':''}>›</button>`;
+  pag.innerHTML = html;
+}
+
+function irPagina(n) { paginaActual = n; renderTabla(listaFiltrada()); }
+
+function abrirPanel(id) {
+  editandoId = id;
+  const isEdit = id !== null;
+  const m = isEdit ? medicamentos.find(x => x.id === id) : null;
+
+  document.getElementById('panelTitle').textContent = isEdit ? 'Editar medicamento' : 'Nuevo medicamento';
+  document.getElementById('panelSub').textContent   = isEdit ? m.nombre : 'Completa la información';
+  document.getElementById('panelTabs').style.display = isEdit ? 'flex' : 'none';
+
+  const campos = ['fNombre','fCodigo','fDescripcion','fStock','fStockMin','fStockMax','fFecha','fAlerta','fPrecioCompra','fPrecioVenta'];
+  campos.forEach(c => document.getElementById(c).value = '');
+
+  document.getElementById('fCodigo').readOnly = isEdit;
+  document.getElementById('fStock').readOnly  = isEdit;
+  document.getElementById('labelStock').textContent = isEdit ? 'STOCK ACTUAL' : 'STOCK INICIAL';
+
+  if (isEdit && m) {
+    document.getElementById('fNombre').value       = m.nombre;
+    document.getElementById('fCodigo').value       = m.codigo;
+    document.getElementById('fDescripcion').value  = m.descripcion || '';
+    document.getElementById('fStock').value         = m.stock;
+    document.getElementById('fStockMin').value     = m.stockMinimo;
+    document.getElementById('fStockMax').value     = m.stockMaximo;
+    document.getElementById('fFecha').value        = m.fechaCaducidad || '';
+    document.getElementById('fAlerta').value       = m.alertaVencimientoDias;
+    document.getElementById('fPrecioCompra').value = m.precioCompra;
+    document.getElementById('fPrecioVenta').value  = m.precioVenta;
+  } else {
+    document.getElementById('fStockMin').value = 10;
+    document.getElementById('fStockMax').value = 100;
+    document.getElementById('fAlerta').value   = 30;
+  }
+
+  switchTab('info');
+  document.getElementById('sidePanel').classList.add('open');
+  document.getElementById('main').classList.add('panel-open');
+}
+
+function abrirStock(id) {
+  const targetId = Number(id);
+  editandoId = targetId;
+  const m = medicamentos.find(x => Number(x.id) === targetId);
+
+  if (m) {
+    document.getElementById('panelTabs').style.display = 'flex';
+    document.getElementById('stockActualDisplay').textContent = `${m.stock} und.`;
+    document.getElementById('sCantidad').value = '';
+    document.getElementById('sMotivo').value   = '';
+    document.getElementById('sTipo').value     = 'entrada';
+
+    actualizarLabelStock();
+    switchTab('stock');
+    
+    document.getElementById('sidePanel').classList.add('open');
+    document.getElementById('main').classList.add('panel-open');
+  }
+}
+
+function switchTab(tab) {
+  tabActual = tab;
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.toggle('active', t.id === `tab-${tab}`));
+  
+  document.getElementById('tabInfo').classList.toggle('active', tab === 'info');
+  document.getElementById('tabStock').classList.toggle('active', tab === 'stock');
+  document.getElementById('tabHistorial').classList.toggle('active', tab === 'historial');
+
+  const footer = document.getElementById('panelFooter');
+  const m = medicamentos.find(x => Number(x.id) === Number(editandoId));
+
+  // Limpiar visibilidad de footer por defecto
+  footer.style.display = 'flex';
+
+  if (tab === 'info') {
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="cerrarPanel()">Cancelar</button>
+      <button class="btn btn-primary" id="btnGuardar" onclick="guardar()">
+        ${editandoId ? 'Guardar cambios' : 'Crear'}
+      </button>`;
+  } else if (tab === 'stock') {
+    if (m) document.getElementById('stockActualDisplay').textContent = `${m.stock} und.`;
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="cerrarPanel()">Cancelar</button>
+      <button class="btn btn-success" onclick="guardarStock()">
+        <i data-lucide="check-circle" style="width:15px"></i> Aplicar movimiento
+      </button>`;
+  } else if (tab === 'historial') {
+    // Ocultar footer en historial como solicitaste
+    footer.style.display = 'none';
+    if (editandoId) cargarHistorial();
+  }
+  lucide.createIcons();
+}
+
+function actualizarLabelStock() {
+  const tipo = document.getElementById('sTipo').value;
+  const labels = { entrada: 'CANTIDAD A AGREGAR', baja: 'CANTIDAD A RETIRAR', ajuste: 'NUEVO STOCK TOTAL' };
+  document.getElementById('sCantidadLabel').textContent = labels[tipo];
+  calcularPreview();
+}
+
+function calcularPreview() {
+  const m = medicamentos.find(x => x.id === editandoId);
+  if (!m) return;
+  const tipo = document.getElementById('sTipo').value;
+  const cant = parseInt(document.getElementById('sCantidad').value) || 0;
+  let nuevo = (tipo === 'entrada') ? m.stock + cant : (tipo === 'baja') ? m.stock - cant : cant;
+
+  const preview = document.getElementById('stockPreview');
+  preview.style.display = cant > 0 ? 'block' : 'none';
+  document.getElementById('stockPreviewVal').textContent = `${nuevo} und.`;
+  document.getElementById('stockPreviewVal').style.color = nuevo < 0 ? 'var(--danger)' : 'var(--glow)';
+}
+
+async function cargarHistorial() {
+  const lista = document.getElementById('movimientosList');
+  lista.innerHTML = '<div class="empty-state">Cargando...</div>';
+  try {
+    const r = await apiFetch(`/Medicamentos/${editandoId}/movimientos`);
+    const movs = await r.json();
+    if (!movs.length) { lista.innerHTML = '<div class="empty-state">Sin movimientos</div>'; return; }
+    lista.innerHTML = movs.map(m => `
+      <div class="mov-item">
+        <div class="mov-dot ${m.tipo}"></div>
+        <div class="mov-info">
+          <div class="mov-tipo" style="text-transform:capitalize; font-weight:600; font-size:0.8rem">${m.tipo}</div>
+          <div class="mov-meta">${m.motivo || 'Sin motivo'} • ${new Date(m.creadoEn).toLocaleDateString()}</div>
+        </div>
+        <div style="margin-left:auto; font-family:monospace; font-size:0.8rem; color:var(--text-muted)">
+          ${m.stockAnterior} <i data-lucide="arrow-right" style="width:10px; height:10px"></i> ${m.stockNuevo}
+        </div>
+      </div>`).join('');
+    lucide.createIcons();
+  } catch { lista.innerHTML = '<div class="empty-state">Error al cargar historial</div>'; }
+}
+
+function cerrarPanel() {
+  document.getElementById('sidePanel').classList.remove('open');
+  document.getElementById('main').classList.remove('panel-open');
+  editandoId = null;
+}
+
+async function guardar() {
+  const btn = document.getElementById('btnGuardar');
+  btn.innerHTML = '<span class="spinner-sm"></span>'; btn.disabled = true;
+  const body = {
+    nombre: document.getElementById('fNombre').value,
+    descripcion: document.getElementById('fDescripcion').value,
+    stockMinimo: +document.getElementById('fStockMin').value,
+    stockMaximo: +document.getElementById('fStockMax').value,
+    fechaCaducidad: document.getElementById('fFecha').value || null,
+    alertaVencimientoDias: +document.getElementById('fAlerta').value,
+    precioCompra: +document.getElementById('fPrecioCompra').value,
+    precioVenta:  +document.getElementById('fPrecioVenta').value,
+  };
+  if (!editandoId) { 
+    body.codigo = document.getElementById('fCodigo').value.toUpperCase(); 
+    body.stock = +document.getElementById('fStock').value; 
+  }
+  try {
+    const r = await apiFetch(editandoId ? `/Medicamentos/${editandoId}` : '/Medicamentos', { 
+      method: editandoId ? 'PUT' : 'POST', 
+      body: JSON.stringify(body) 
+    });
+    if (r.ok) { showToast('Guardado correctamente'); cerrarPanel(); cargarInventario(); }
+    else { const d = await r.json(); showToast(d.mensaje || 'Error', 'error'); }
+  } catch { showToast('Error de conexión', 'error'); }
+  finally { btn.textContent = editandoId ? 'Guardar cambios' : 'Crear'; btn.disabled = false; }
+}
+
+async function guardarStock() {
+  const tipo = document.getElementById('sTipo').value;
+  const cantidad = parseInt(document.getElementById('sCantidad').value);
+  const motivo = document.getElementById('sMotivo').value;
+  if (!cantidad || cantidad <= 0) return showToast('Cantidad inválida', 'error');
+
+  try {
+    const r = await apiFetch(`/Medicamentos/${editandoId}/stock`, {
+      method: 'POST',
+      body: JSON.stringify({ tipo, cantidad, motivo })
+    });
+    if (r.ok) { showToast('Stock actualizado'); cerrarPanel(); cargarInventario(); }
+    else showToast('Error al actualizar', 'error');
+  } catch { showToast('Error de conexión', 'error'); }
+}
+
+function pedirEliminar(id, nombre) {
+  eliminandoId = id;
+  document.getElementById('modalDesc').textContent = `¿Eliminar "${nombre}"?`;
+  document.getElementById('modalEliminar').classList.add('open');
+  lucide.createIcons();
+}
+
+async function confirmarEliminar() {
+  try {
+    const r = await apiFetch(`/Medicamentos/${eliminandoId}`, { method: 'DELETE' });
+    if (r.ok) { showToast('Eliminado'); cargarInventario(); }
+    document.getElementById('modalEliminar').classList.remove('open');
+  } catch { showToast('Error', 'error'); }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function toggleFiltros() {
+  const bar = document.getElementById('filterBar');
+  if (bar.style.display === 'flex') {
+    bar.style.display = 'none';
+  } else {
+    bar.style.display = 'flex';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  cargarInventario();
+  lucide.createIcons();
+  cargarNotifs();
+  aplicarPermisosInterfaz();
+});
+
+function cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); window.location.href = 'login.html'; }
+</script>
+</body>
+</html>

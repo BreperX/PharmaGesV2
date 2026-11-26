@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaGes — Iniciar sesión</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="demo.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:   #0B1F33;
+  --primary-2: #1E293B;
+  --accent:    #2563EB;
+  --success:   #10B981;
+  --danger:    #EF4444;
+  --muted:     #94A3B8;
+}
+
+html, body { height: 100%; font-family: 'Inter', sans-serif; overflow: hidden; }
+
+.layout { display: grid; grid-template-columns: 1fr 1fr; height: 100vh; }
+
+/* ── Panel izquierdo ── */
+.left {
+  position: relative;
+  display: flex; flex-direction: column;
+  justify-content: space-between;
+  padding: 3rem;
+  background: #0a1628;
+  overflow: hidden;
+}
+
+/* Fondo animado con ondas */
+.left::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(37,99,235,0.15) 0%, rgba(14,165,233,0.08) 50%, rgba(37,99,235,0.1) 100%);
+  background-size: 400% 400%;
+  animation: waveBg 15s ease infinite;
+  z-index: 0;
+}
+
+/* Líneas de cuadrícula animadas */
+.left::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(37,99,235,0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37,99,235,0.12) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.8;
+  animation: driftGrid 20s linear infinite;
+  z-index: 0;
+}
+
+@keyframes waveBg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes driftGrid {
+  from { background-position: 0 0; }
+  to { background-position: 120px 120px; }
+}
+
+.left > * { position: relative; z-index: 1; }
+
+.brand {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.75rem;
+  text-align: center;
+}
+
+.brand img { height: 90px; width: auto; filter: drop-shadow(0 0 20px rgba(37,99,235,0.4)); }
+
+.brand-name {
+  font-size: 2.2rem; font-weight: 800;
+  color: #fff; letter-spacing: -0.02em;
+}
+
+.brand-sub {
+  font-size: 0.72rem; font-weight: 600;
+  letter-spacing: 0.18em; color: var(--muted);
+  text-transform: uppercase;
+}
+
+.brand-divider {
+  width: 40px; height: 2px;
+  background: var(--accent);
+  margin: 0.5rem auto 0;
+  border-radius: 2px;
+}
+
+.hero {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  text-align: center; gap: 1rem;
+}
+
+.hero-title {
+  font-size: 1.6rem; font-weight: 600;
+  color: #fff; line-height: 1.4;
+}
+.hero-title .accent { color: var(--accent); }
+
+/* Imagen decorativa de medicamentos */
+.hero-img {
+  width: 420px; max-width: 85%; height: auto; opacity: 1;
+  filter: drop-shadow(0 15px 40px rgba(37,99,235,0.35));
+  margin-top: 2rem;
+  animation: floatImage 6s ease-in-out infinite;
+}
+
+@keyframes floatImage {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-12px) scale(1.02); }
+}
+
+.left-footer {
+  text-align: center;
+  font-size: 0.72rem; color: rgba(148,163,184,0.45);
+}
+
+/* ── Panel derecho ── */
+.right {
+  display: flex; flex-direction: column;
+  background: #fff;
+}
+
+.right-top {
+  display: flex; justify-content: flex-end;
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.lang-btn {
+  display: flex; align-items: center; gap: 0.4rem;
+  font-size: 0.82rem; color: #64748B;
+  background: none; border: none; cursor: pointer;
+  font-family: 'Inter', sans-serif;
+}
+
+.right-content {
+  flex: 1; display: flex;
+  align-items: center; justify-content: center;
+  padding: 2rem 3rem;
+}
+
+.form-card { width: 100%; max-width: 420px; }
+
+.form-header { margin-bottom: 2.5rem; text-align: center; }
+
+.form-title {
+  font-size: 1.9rem; font-weight: 700;
+  color: #0F172A; letter-spacing: -0.02em;
+  margin-bottom: 0.4rem;
+}
+
+.form-subtitle { font-size: 0.88rem; color: #64748B; }
+
+.form-group { margin-bottom: 1.75rem; }
+
+.form-label {
+  display: block;
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: #475569; margin-bottom: 0.6rem;
+}
+
+/* Input con solo línea inferior — estilo mockup */
+.input-wrap { position: relative; }
+
+.input-icon {
+  position: absolute; left: 0; top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8; display: flex; align-items: center;
+  pointer-events: none;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.65rem 2.5rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #CBD5E1;
+  color: #0F172A;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-input::placeholder { color: #CBD5E1; }
+
+.form-input:focus { border-bottom-color: var(--accent); }
+
+.input-wrap:focus-within .input-icon { color: var(--accent); }
+
+/* Línea animada bajo el input */
+.input-line {
+  position: absolute; bottom: 0; left: 0;
+  height: 2px; width: 0;
+  background: var(--accent);
+  transition: width 0.3s ease;
+  border-radius: 2px;
+}
+.input-wrap:focus-within .input-line { width: 100%; }
+
+.pass-toggle {
+  position: absolute; right: 0; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none;
+  color: #94A3B8; cursor: pointer;
+  display: flex; align-items: center;
+  transition: color 0.2s;
+}
+.pass-toggle:hover { color: #64748B; }
+
+.form-extras {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.remember {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.85rem; color: #475569; cursor: pointer;
+}
+.remember input[type=checkbox] {
+  width: 16px; height: 16px;
+  accent-color: var(--accent); cursor: pointer;
+}
+
+.forgot {
+  font-size: 0.85rem; color: var(--accent);
+  text-decoration: none; transition: color 0.2s;
+}
+.forgot:hover { color: #1D4ED8; }
+
+.btn-login {
+  width: 100%; padding: 1rem;
+  background: var(--primary);
+  border: none; border-radius: 10px;
+  color: #fff; font-family: 'Inter', sans-serif;
+  font-size: 1rem; font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.btn-login:hover { background: var(--primary-2); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(11,31,51,0.3); }
+.btn-login:active { transform: translateY(0); }
+.btn-login.loading { pointer-events: none; opacity: 0.8; }
+
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-login.loading .spinner { display: block; }
+.btn-login.loading .btn-text { display: none; }
+
+.contact-note {
+  text-align: center; font-size: 0.85rem;
+  color: #94A3B8; margin-top: 1.5rem;
+}
+.contact-note a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.contact-note a:hover { text-decoration: underline; }
+
+.secure-note {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  margin-top: 1.5rem; padding: 0.75rem 1rem;
+  background: #F8FAFC; border: 1px solid #E2E8F0;
+  border-radius: 10px; font-size: 0.78rem; color: #94A3B8;
+}
+.secure-note strong { color: #475569; }
+
+.alert {
+  padding: 0.8rem 1rem; border-radius: 8px;
+  font-size: 0.85rem; margin-top: 1rem;
+  display: none; align-items: center; gap: 0.5rem;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+.alert.error   { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; display: flex; }
+.alert.success { background: #F0FDF4; border: 1px solid #BBF7D0; color: #16A34A; display: flex; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Panel izquierdo -->
+  <div class="left">
+    <div class="brand">
+      <img src="images/iso.png" alt="PharmaGes isotipo">
+      <div class="brand-name">PharmaGes</div>
+      <div class="brand-sub">Software de gestión farmacéutica</div>
+      <div class="brand-divider"></div>
+    </div>
+
+    <div class="hero">
+      <h2 class="hero-title">
+        Gestión <span class="accent">inteligente.</span><br>
+        Decisiones <span class="accent">precisas.</span>
+      </h2>
+      <img src="images/login.png" class="hero-img" alt="Ilustración de login">
+    </div>
+
+    <div class="left-footer">© 2026 PharmaGes. Todos los derechos reservados.</div>
+  </div>
+
+  <!-- Panel derecho -->
+  <div class="right">
+    <div class="right-top">
+      <button class="lang-btn">
+        <i data-lucide="globe" style="width:15px;height:15px"></i>
+        Español
+        <i data-lucide="chevron-down" style="width:13px;height:13px"></i>
+      </button>
+    </div>
+
+    <div class="right-content">
+      <div class="form-card">
+        <div class="form-header">
+          <h2 class="form-title">Bienvenido de nuevo</h2>
+          <p class="form-subtitle">Inicia sesión para continuar</p>
+        </div>
+
+        <div id="demoCredentials" style="display:none;margin-bottom:1rem;padding:0.85rem 1rem;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;color:#92400E;font-size:0.82rem;line-height:1.55">
+          <strong>Demo local</strong><br>
+          Si la API o la base de datos no están disponibles:<br>
+          Correo: <code>demo@pharmages.local</code><br>
+          Contraseña: <code>demo123</code>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Correo electrónico</label>
+            <div class="input-wrap">
+              <span class="input-icon"><i data-lucide="user" style="width:17px;height:17px"></i></span>
+              <input type="email" id="email" class="form-input"
+                placeholder="usuario@correo.com" required autocomplete="email">
+              <div class="input-line"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Contraseña</label>
+            <div class="input-wrap">
+              <span class="input-icon"><i data-lucide="lock" style="width:17px;height:17px"></i></span>
+              <input type="password" id="password" class="form-input"
+                placeholder="••••••••" required autocomplete="current-password">
+              <button type="button" class="pass-toggle" onclick="togglePass()" id="passToggle">
+                <i data-lucide="eye" style="width:17px;height:17px" id="eyeIcon"></i>
+              </button>
+              <div class="input-line"></div>
+            </div>
+          </div>
+
+          <div class="form-extras">
+            <label class="remember">
+              <input type="checkbox" id="remember"> Recordarme
+            </label>
+            <a href="#" class="forgot">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <button type="submit" class="btn-login" id="loginBtn">
+            <div class="spinner"></div>
+            <span class="btn-text">Acceder</span>
+            <i data-lucide="arrow-right" style="width:18px;height:18px" id="arrowIcon"></i>
+          </button>
+
+          <div class="alert" id="alertBox"></div>
+        </form>
+
+        <p class="contact-note">¿No tienes una cuenta? <a href="#">Contacta al administrador</a></p>
+
+        <div class="secure-note">
+          <i data-lucide="shield" style="width:15px;height:15px;color:#94A3B8"></i>
+          Tus datos están protegidos con <strong>cifrado de nivel empresarial.</strong>
+          <i data-lucide="lock" style="width:14px;height:14px;color:#CBD5E1"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+function togglePass() {
+  const input = document.getElementById('password');
+  const icon  = document.getElementById('eyeIcon');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.setAttribute('data-lucide', 'eye-off');
+  } else {
+    input.type = 'password';
+    icon.setAttribute('data-lucide', 'eye');
+  }
+  lucide.createIcons();
+}
+
+function showAlert(msg, type) {
+  const box = document.getElementById('alertBox');
+  box.className = `alert ${type}`;
+  box.textContent = (type === 'error' ? '⚠ ' : '✓ ') + msg;
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('loginBtn');
+  btn.classList.add('loading');
+  const email    = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const demo = window.PharmaGesDemo;
+
+  function iniciarDemo() {
+    localStorage.setItem('token', 'demo-local-token');
+    localStorage.setItem('usuario', JSON.stringify({
+      id: 1, nombre: 'Demo', apellido: 'Administrador',
+      email: demo.email, rol: 'Administrador', foto: null
+    }));
+    showAlert('Modo demo local iniciado. Redirigiendo...', 'success');
+    setTimeout(() => window.location.href = 'dashboard.html', 800);
+  }
+
+  try {
+    const res = await fetch('https://localhost:7092/api/Auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, contrasena: password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('usuario', JSON.stringify({ nombre: data.nombre, email: data.email, rol: data.rol, foto: data.fotoUrl }));
+      showAlert('Inicio de sesión exitoso. Redirigiendo...', 'success');
+      setTimeout(() => window.location.href = 'dashboard.html', 1200);
+    } else if (res.status >= 500 && demo?.authenticate(email, password)) {
+      iniciarDemo();
+    } else {
+      showAlert(data.mensaje || 'Credenciales incorrectas.', 'error');
+    }
+  } catch (error) {
+    if (demo?.authenticate(email, password)) iniciarDemo();
+    else showAlert('No se pudo conectar con el servidor.', 'error');
+  } finally {
+    btn.classList.remove('loading');
+  }
+}
+</script>
+</body>
+</html>

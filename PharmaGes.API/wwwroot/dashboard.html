@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaGes — Dashboard</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="demo.js"></script>
+<script src="components.js"></script>
+</head>
+<body data-title="Dashboard" data-subtitle="Resumen general de actividad del día.">
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Cargando dashboard...</div>
+</div>
+
+
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Ventas hoy</div>
+          <div class="stat-val blue" id="ventasHoy" style="margin-top:0.5rem">$0</div>
+          <div class="stat-sub" style="margin-top:0.35rem"><span class="up" id="diffVentas">—</span> vs ayer</div>
+        </div>
+        <div class="stat-icon blue"><i data-lucide="dollar-sign" style="width:20px;height:20px;color:var(--accent)"></i></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Ventas ayer</div>
+          <div class="stat-val" id="ventasAyer" style="margin-top:0.5rem">$0</div>
+          <div class="stat-sub" style="margin-top:0.35rem">Día anterior</div>
+        </div>
+        <div class="stat-icon" style="background:var(--bg)"><i data-lucide="bar-chart-2" style="width:20px;height:20px;color:var(--text-muted)"></i></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Stock crítico</div>
+          <div class="stat-val warning" id="stockBajo" style="margin-top:0.5rem">0</div>
+          <div class="stat-sub" style="margin-top:0.35rem">Productos</div>
+        </div>
+        <div class="stat-icon warning"><i data-lucide="alert-triangle" style="width:20px;height:20px;color:var(--warning)"></i></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="stat-label">Próximos a vencer</div>
+          <div class="stat-val danger" id="proxVencer" style="margin-top:0.5rem">0</div>
+          <div class="stat-sub" style="margin-top:0.35rem">Productos</div>
+        </div>
+        <div class="stat-icon danger"><i data-lucide="clock" style="width:20px;height:20px;color:var(--danger)"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:1.25rem;margin-bottom:1.5rem">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ventas diarias</div>
+        <span style="font-size:0.78rem;color:var(--text-muted)">Últimos 7 días</span>
+      </div>
+      <canvas id="ventasChart" height="150"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Actividad reciente</div>
+        <a class="card-action" href="ventas.html">Ver todo</a>
+      </div>
+      <div id="actividadList">
+        <div style="color:var(--text-muted);font-size:0.85rem;padding:1rem 0">Sin actividad reciente</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem">
+    <div style="grid-column:1/-1;font-size:1rem;font-weight:600;color:var(--text);margin-bottom:-0.5rem">Alertas importantes</div>
+    <div class="alert-card warning">
+      <div class="alert-header"><span class="alert-icon"><i data-lucide="alert-triangle" style="width:16px;height:16px"></i></span><span class="alert-title">Stock bajo</span></div>
+      <p class="alert-desc" id="alertStockDesc">Cargando...</p>
+      <a class="alert-link" href="inventario.html">Ver productos →</a>
+    </div>
+    <div class="alert-card danger">
+      <div class="alert-header"><span class="alert-icon"><i data-lucide="clock" style="width:16px;height:16px"></i></span><span class="alert-title">Próximos a vencer</span></div>
+      <p class="alert-desc" id="alertVencDesc">Cargando...</p>
+      <a class="alert-link" href="inventario.html">Ver productos →</a>
+    </div>
+    <div class="alert-card info">
+      <div class="alert-header"><span class="alert-icon"><i data-lucide="file-text" style="width:16px;height:16px"></i></span><span class="alert-title">Reportes disponibles</span></div>
+      <p class="alert-desc">Genera reportes de ventas e inventario para tomar decisiones estratégicas.</p>
+      <a class="alert-link" href="reportes.html">Ver reportes →</a>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API     = 'https://localhost:7092/api';
+const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+const token   = localStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('pageTitle').textContent  = `Hola, ${usuario.nombre || 'Admin'} 👋`;
+  document.getElementById('userName').textContent   = usuario.nombre || 'Usuario';
+  document.getElementById('userRole').textContent   = usuario.rol   || '';
+  document.getElementById('userAvatar').textContent = (usuario.nombre || 'U')[0].toUpperCase();
+  cargarDashboard();
+});
+
+function fmt(n) {
+  return '$' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' COP';
+}
+function apiFetch(url) {
+  return fetch(API + url, { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+function toggleNotif() { document.getElementById('notifPanel').classList.toggle('open'); }
+
+function renderNotifs(alertasStock, alertasVenc) {
+  const total = alertasStock.length + alertasVenc.length;
+  document.getElementById('notifBadge').textContent = total > 9 ? '9+' : total;
+  document.getElementById('notifCount').textContent = `${total} alerta${total !== 1 ? 's' : ''}`;
+  
+  if (!total) { 
+    document.getElementById('notifList').innerHTML = '<div class="notif-empty">Sin notificaciones nuevas ✓</div>'; 
+    return; 
+  }
+
+  let html = '';
+
+  alertasStock.forEach(a => {
+    const stockColor = a.stock === 0 ? 'var(--danger)' : 'var(--warning)';
+    const stockText  = a.stock === 0 ? 'SIN STOCK' : `Stock bajo (${a.stock} und.)`;
+
+    html += `
+      <div class="notif-item">
+        <div class="notif-dot warning"><i data-lucide="alert-triangle" style="width:14px;height:14px;color:${stockColor}"></i></div>
+        <div>
+          <div class="notif-text"><strong>${a.nombre}</strong> — <span style="color:${stockColor}; font-weight:bold;">${stockText}</span></div>
+          <div class="notif-time">Mínimo: ${a.stockMinimo} und.</div>
+        </div>
+      </div>`;
+  });
+
+  alertasVenc.forEach(a => {
+    let vencimientoTexto = '';
+    const dias = a.diasParaVencer;
+
+    if (dias < 0) {
+      vencimientoTexto = `<span style="color:var(--danger); font-weight:bold;">Venció hace ${Math.abs(dias)} día(s)</span>`;
+    } else if (dias === 0) {
+      vencimientoTexto = `<span style="color:var(--danger); font-weight:bold;">Vence HOY</span>`;
+    } else {
+      vencimientoTexto = `Vence en ${dias} día(s)`;
+    }
+
+    html += `
+      <div class="notif-item">
+        <div class="notif-dot danger"><i data-lucide="clock" style="width:14px;height:14px;color:var(--danger)"></i></div>
+        <div>
+          <div class="notif-text"><strong>${a.nombre}</strong> — ${vencimientoTexto}</div>
+          <div class="notif-time">Fecha: ${a.fechaCaducidad}</div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('notifList').innerHTML = html;
+  lucide.createIcons();
+}
+
+async function cargarDashboard() {
+  try {
+    const data = await apiFetch('/Dashboard');
+    
+    document.getElementById('ventasHoy').textContent  = fmt(data.ventasHoy);
+    document.getElementById('ventasAyer').textContent = fmt(data.ventasAyer);
+    
+    const nb = data.productostockBajo ?? data.productosBajoStock ?? 0;
+    const nv = data.productosProximosAVencer ?? 0;
+    document.getElementById('stockBajo').textContent  = nb;
+    document.getElementById('proxVencer').textContent = nv;
+
+    if (data.ventasAyer > 0) {
+      const diff = ((data.ventasHoy - data.ventasAyer) / data.ventasAyer * 100).toFixed(1);
+      const el = document.getElementById('diffVentas');
+      el.textContent = (diff >= 0 ? '▲ ' : '▼ ') + Math.abs(diff) + '%';
+      el.className   = diff >= 0 ? 'up' : 'down';
+    }
+
+    document.getElementById('alertStockDesc').textContent = nb > 0 ? `${nb} producto${nb>1?'s':''} con stock bajo.` : 'Sin alertas de stock.';
+    document.getElementById('alertVencDesc').textContent  = nv > 0 ? `${nv} producto${nv>1?'s':''} vencen pronto.` : 'Sin productos por vencer.';
+
+    renderNotifs(data.alertasStock || [], data.alertasVencimiento || []);
+
+    const ventas = data.ventasRecientes || [];
+    const actEl  = document.getElementById('actividadList');
+    actEl.innerHTML = ventas.length === 0
+      ? '<div style="color:var(--text-muted);font-size:0.85rem;padding:1rem 0">Sin actividad reciente</div>'
+      : ventas.map(v => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:0.75rem">
+            <div style="width:32px;height:32px;border-radius:8px;background:var(--info-bg);display:flex;align-items:center;justify-content:center">
+              <i data-lucide="shopping-cart" style="width:15px;height:15px;color:var(--accent)"></i>
+            </div>
+            <div>
+              <div style="font-size:0.85rem;font-weight:500">${v.numeroCorrelativo}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)">${new Date(v.creadoEn).toLocaleString('es-CO')}</div>
+            </div>
+          </div>
+          <div style="font-size:0.85rem;font-weight:600;color:var(--accent)">${fmt(v.total)}</div>
+        </div>`).join('');
+
+
+    const rg = await apiFetch('/Dashboard/ventas-por-dia?dias=7');
+
+    const chartLabels = rg.map(g => g.label.charAt(0).toUpperCase() + g.label.slice(1));
+    const chartVals   = rg.map(g => g.total);
+
+    new Chart(document.getElementById('ventasChart'), {
+      type: 'line',
+      data: {
+        labels: chartLabels,
+        datasets: [{ 
+          data: chartVals, 
+          borderColor: '#0EA5E9', 
+          backgroundColor: 'rgba(14,165,233,0.07)', 
+          borderWidth: 2, 
+          fill: true, 
+          tension: 0.4, 
+          pointBackgroundColor: '#0EA5E9', 
+          pointRadius: 4 
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(0,0,0,0.04)' }, 
+          ticks: { 
+            color: '#94a3b8', 
+            font: { size: 12 } 
+          } 
+        },
+          y: { 
+            grid: { color: 'rgba(0,0,0,0.04)' }, 
+            ticks: { 
+              color: '#94a3b8', 
+              font: { size: 12 }, 
+              callback: v => '$' + Number(v).toLocaleString('es-CO') 
+            } 
+          }
+        }
+      }
+    });
+
+  } catch(err) {
+    console.error('Error cargando dashboard:', err);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    lucide.createIcons();
+  }
+}
+
+function cerrarSesion() { localStorage.removeItem('token'); localStorage.removeItem('usuario'); window.location.href = 'login.html'; }
+</script>
+</body>
+</html>
