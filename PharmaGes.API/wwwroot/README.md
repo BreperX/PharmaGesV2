@@ -34,10 +34,11 @@ Este proyecto es el frontend de la aplicación PharmaGes, un sistema de gestión
 
 ### Modo demo local
 - Inicia el sitio en `localhost` y agrega `?demo=1` a la URL, por ejemplo `https://localhost:7092/login.html?demo=1`.
-- El modo demo solo se activa en `localhost`, `127.0.0.1` o `::1`; los enlaces internos conservan la opción.
+- También puedes compartir la carpeta `wwwroot` completa: en Windows, abre `login.html` con doble clic. Al abrir como archivo, el demo se activa automáticamente; no hace falta Visual Studio, Live Server ni agregar parámetros a la dirección.
+- El modo demo solo se activa en `localhost`, `127.0.0.1`, `::1` o al abrir archivos con el protocolo `file:`; los enlaces internos conservan la opción.
 - Si la API/base de datos local no responde, usa `demo@pharmages.local` / `demo123`. Si la API responde, el login demo no evita la validación real.
-- Inventario, usuarios, dashboard, ventas y reportes usan datos de ejemplo persistidos en el navegador cuando la API no está disponible.
-- Las facturas y reportes se descargan como PDF con jsPDF; sus scripts externos requieren conexión a sus CDN.
+- Al abrir como archivo, la API se omite y el login demo funciona directamente. Inventario, usuarios, dashboard, ventas y reportes usan datos de ejemplo guardados localmente en el navegador.
+- Las facturas y reportes se descargan como PDF con jsPDF. Los iconos, gráficos y PDF usan librerías de CDN, por lo que esas funciones requieren conexión a Internet.
 
 ### 2. Dashboard
 - **Archivo**: `dashboard.html`

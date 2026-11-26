@@ -7,21 +7,26 @@
   const DEMO_EMAIL = 'demo@pharmages.local';
   const DEMO_PASSWORD = 'demo123';
   const isLocalHost = LOCAL_HOSTS.has(window.location.hostname);
+  const isFileProtocol = window.location.protocol === 'file:';
   const requestedByUrl = new URLSearchParams(window.location.search).get('demo') === '1';
 
-  if (!isLocalHost) {
+  if (!isLocalHost && !isFileProtocol) {
     sessionStorage.removeItem(DEMO_FLAG);
     sessionStorage.removeItem(OFFLINE_FLAG);
     if (localStorage.getItem('token') === 'demo-local-token') {
       localStorage.removeItem('token');
       localStorage.removeItem('usuario');
     }
-  } else if (requestedByUrl) {
+  } else if (requestedByUrl || isFileProtocol) {
     sessionStorage.setItem(DEMO_FLAG, '1');
   }
 
-  const enabled = isLocalHost &&
-    (requestedByUrl || sessionStorage.getItem(DEMO_FLAG) === '1');
+  const enabled = isFileProtocol ||
+    (isLocalHost && (requestedByUrl || sessionStorage.getItem(DEMO_FLAG) === '1'));
+
+  if (enabled && isFileProtocol) {
+    sessionStorage.setItem(OFFLINE_FLAG, '1');
+  }
 
   if (enabled && !requestedByUrl) {
     const url = new URL(window.location.href);
